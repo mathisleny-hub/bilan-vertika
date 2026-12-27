@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilan kiné à cocher</title>
+<meta name="description" content="Bilan diagnostic kinésithérapique rempli en cochant des cases pour la lombalgie, la cervicalgie et la scoliose. L'outil calcule des classifications publiées à partir des réponses, rédige le bilan, le télécharge en PDF avec en-tête, et constitue une base de données pseudonymisée exportable en CSV pour la recherche. Proche d'un formulaire clinique structuré ou d'un cahier d'observation (CRF).">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8371e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--pan:light-dark(#fff,#221f1c);--ink:light-dark(#151311,#efebe6);--mut:light-dark(#5d5750,#a79f96);--acc:light-dark(#c8371e,#ec5a3e);--line:light-dark(#d3cdc5,#3b3631);--ok:light-dark(#2f6b3a,#7cc98a);--soft:light-dark(#f4f1ed,#2b2723)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--pan);border-radius:8px;padding:10px 14px;min-height:44px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.ghost{background:transparent}
+input,select,textarea{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:16px;min-height:44px}
+.mut{color:var(--mut)}.small{font-size:14px}.hide{display:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{margin-left:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px clamp(16px,3vw,32px);border-bottom:2px solid var(--ink);background:var(--bg);position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin-right:auto}header h1 b{color:var(--acc)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meta input{width:10.5em}.meta input[type=date]{width:auto}
+</style>
+<header>
+  <h1>Bilan <b>à cocher</b></h1>
+  <div class="meta">
+    <input id="code" placeholder="Code étude" aria-label="Code étude (pseudonyme)">
+    <input id="ini" placeholder="Initiales (PDF)" aria-label="Initiales du patient, pour le PDF seulement">
+    <input id="dt" type="date" aria-label="Date du bilan">
+    <button id="bBase" class="ghost">Base de recherche</button>
+    <select id="prat" aria-label="Praticien"></select>
+    <button id="bHead" class="ghost">Praticiens</button>
+    <button id="bNew" class="ghost">Nouveau</button>
+  </div>
+</header>
+
+<style>
+#start{max-width:1240px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(16px,3vw,32px)}
+#start h2{font-size:clamp(32px,5vw,52px);max-width:15ch}
+#start .lead{max-width:64ch;margin:14px 0 28px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.pcard{text-align:left;padding:20px;border:2px solid var(--ink);background:var(--pan);border-radius:10px;display:flex;flex-direction:column;gap:8px;min-height:150px}
+.pcard strong{font-size:22px;line-height:1.1}.pcard span{font-size:14px;color:var(--mut)}
+.pcard:hover{border-color:var(--acc)}.pcard:hover strong{color:var(--acc)}
+.priv{margin-top:32px;border-top:2px solid var(--ink);padding-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.priv b{display:block}.priv span{font-size:14px;color:var(--mut)}
+</style>
+<section id="start">
+  <h2>Quel bilan aujourd'hui&nbsp;?</h2>
+  <p class="lead">Cochez l'anamnèse, saisissez les mesures de mobilité, de force et les scores fonctionnels. L'outil applique les classifications publiées, rédige le BDK et ajoute une ligne pseudonymisée à votre base de recherche.</p>
+  <div class="grid" id="pgrid"></div>
+  <div class="priv">
+    <div><b>Rien ne quitte cet appareil</b><span>Le site ne fait que s'afficher : aucune donnée n'est envoyée à un serveur. La base est stockée sur cet appareil.</span></div>
+    <div><b>Pseudonymisation</b><span>La base ne garde que le code étude, l'âge et les variables codées. Initiales et texte libre restent hors export.</span></div>
+    <div><b>Sauvegardez souvent</b><span>Le stockage du navigateur peut être vidé. Exportez la base (CSV + sauvegarde) régulièrement sur votre ordinateur.</span></div>
+  </div>
+</section>
+
+<style>
+#work{display:grid;grid-template-columns:200px minmax(0,1fr) 340px;min-height:calc(100vh - 70px)}
+#nav{border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px}
+#nav .pt{font-size:13px;color:var(--mut);padding:0 8px 8px}#nav .pt b{display:block;color:var(--ink);font-size:17px}
+.st{display:flex;justify-content:space-between;gap:8px;text-align:left;border:0;background:transparent;border-radius:6px;padding:8px 10px;min-height:40px}
+.st.on{background:var(--ink);color:var(--bg)}.st i{font-style:normal;font-size:12px;opacity:.7}
+#form{padding:18px clamp(16px,2.5vw,32px) 60px;display:flex;flex-direction:column;gap:6px}
+#form h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:6px}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q>p{margin:0 0 8px;font-weight:500}
+.q>p small{font-weight:400;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px;padding:8px 14px;min-height:42px;font-size:15px;text-align:left}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.red[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.num{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.num label{display:flex;align-items:center;gap:6px;font-size:15px}
+.num input{width:7.5em}
+.q textarea{width:100%;min-height:80px}
+.fnav{display:flex;gap:8px;margin-top:16px}
+.cambar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--pan);border:2px solid var(--ink);border-radius:10px;padding:12px 14px;margin:4px 0 8px}.cambar>div{flex:1 1 260px;display:flex;flex-direction:column}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--pan);color:var(--ink);text-decoration:none}
+#side{border-left:1px solid var(--line);padding:16px;background:var(--soft);display:flex;flex-direction:column;gap:12px}
+#side h3{font-size:18px}
+.alert{border-left:4px solid var(--acc);background:var(--pan);padding:10px 12px;border-radius:0 8px 8px 0;font-size:14px}
+.alert.u{background:var(--acc);color:#fff;border-color:var(--ink)}
+.cat{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px}
+.cat.yes{border:2px solid var(--ok)}
+.cat h4{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.cat h4 span{flex:none;font-size:13px;color:var(--mut)}.cat.yes h4 span{color:var(--ok);font-weight:700}
+.meter{height:6px;background:var(--line);border-radius:3px;margin:8px 0;overflow:hidden}.meter div{height:100%;background:var(--mut)}.cat.yes .meter div{background:var(--ok)}
+.cat ul{list-style:none;margin:0;padding:0;font-size:13.5px}
+.cat li{display:flex;gap:6px}.cat li b{flex:none;width:1.1em}
+.cat .o{font-size:13.5px;margin:8px 0 0;color:var(--mut)}
+.info{font-size:14px;background:var(--pan);border-radius:8px;padding:10px 12px}
+@media(max-width:1050px){#work{grid-template-columns:minmax(0,1fr)}#nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}#nav .pt{display:none}.st{flex:none}#side{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<section id="work" class="hide">
+  <nav id="nav" aria-label="Étapes du bilan"></nav>
+  <div id="form"></div>
+  <aside id="side" aria-live="polite"></aside>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 55%,transparent);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.box{background:var(--pan);border-radius:12px;max-width:820px;width:100%;max-height:92vh;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;border:2px solid var(--ink)}
+.box h2{font-size:26px}
+.box textarea.rep{width:100%;min-height:46vh;font:15px/1.5 "Schibsted Grotesk",sans-serif}
+.box table{border-collapse:collapse;width:100%;font-size:14px}.box td,.box th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;z-index:40;font-size:15px}
+</style>
+<div id="ov" class="ov hide" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+<div id="toast" class="hide" role="status"></div>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hide'),2800)};
+const LS=k=>({get(){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}});
+const KCUR=LS('bilan-cocher-courant-v1'),KBASE=LS('bilan-cocher-base-v1'),KHEAD=LS('bilan-cocher-entete-v1');
+
+/* q(type,id,label,...)  r=choix unique c=choix multiples n=nombre p=paire G/D x=texte libre */
+const R=(id,l,o,red)=>({t:'r',id,l,o,red}),C=(id,l,o,red)=>({t:'c',id,l,o,red}),N=(id,l,u,min,max)=>({t:'n',id,l,u,min,max}),D=(id,l,u,min,max)=>({t:'p',id,l,u,min,max}),X=(id,l)=>({t:'x',id,l});
+const MRC=(id,l)=>D(id,l,'/5',0,5);
+const END={t:'Conclusion',qs:[X('obj','Objectifs (patient et thérapeute)'),X('plan','Plan de traitement'),X('notes','Remarques (hors base de recherche)')]};
+
+const P={
+lomb:{n:'Lombalgie / hernie discale',s:'Lombalgie commune, lombo-radiculalgie, sciatique, cruralgie',steps:[
+ {t:'Anamnèse',qs:[N('lj','Ancienneté des symptômes','jours',0,20000),N('lage','Âge','ans',5,110),R('lsex','Sexe',[['F','Femme'],['M','Homme']]),
+  R('ldeb','Mode de début',[['brutal','Brutal (effort, faux mouvement)'],['progr','Progressif'],['trauma','Traumatisme']]),
+  R('lrec','Épisodes antérieurs',[['non','Premier épisode'],['oui','Récidive']]),
+  C('lctx','Contexte',[['arret','Arrêt de travail en cours'],['physique','Travail physique'],['sedent','Travail sédentaire'],['sport','Activité sportive régulière'],['imag','Imagerie disponible']])]},
+ {t:'Drapeaux',qs:[C('lrf','Drapeaux rouges',[['qdc','Troubles sphinctériens / anesthésie en selle'],['motprog','Déficit moteur sévère ou progressif'],['ktc','Antécédent de cancer'],['poids','Perte de poids inexpliquée'],['fievre','Fièvre / immunodépression'],['nuit','Douleur nocturne non mécanique'],['frac','Traumatisme important, ostéoporose, corticothérapie'],['age','Début avant 20 ans ou après 55 ans'],['infl','Raideur matinale > 30 min améliorée par l\'exercice']],1),
+  C('lyf','Drapeaux jaunes',[['peur','Peur / évitement du mouvement'],['catas','Catastrophisme'],['passif','Attente d\'un traitement passif'],['humeur','Humeur dépressive / anxiété'],['travail','Difficultés au travail']]),
+  N('lsbt','STarT Back : score total','/9',0,9),N('lsbp','STarT Back : sous-score psychosocial','/5',0,5),N('lfabq','FABQ travail (FABQ-W)','/42',0,42)]},
+ {t:'Douleur',qs:[R('lloc','Topographie',[['lomb','Lombaire / fessière'],['cuisse','Irradiation au-dessus du genou'],['jambe','Irradiation sous le genou']]),
+  R('ltraj','Trajet radiculaire',[['L3','L3-L4 (cruralgie)'],['L5','L5'],['S1','S1'],['nd','Non systématisé']]),
+  N('len','EN actuelle','/10',0,10),N('lenmax','EN maximale (semaine)','/10',0,10),
+  C('lcar','Caractéristiques',[['meca','Horaire mécanique'],['impuls','Impulsivité (toux, éternuement)'],['paresth','Paresthésies'],['flexagg','Aggravée assis / en flexion'],['extagg','Aggravée debout / en extension']])]},
+ {t:'Mobilité',cam:1,qs:[N('lflexA','Flexion du tronc (caméra)','°',0,150),N('lextA','Extension du tronc (caméra)','°',0,90),D('linclA','Inclinaison du tronc (caméra)','°',0,90),D('lrotA','Rotation du tronc (caméra)','°',0,90),N('lkyph','Cyphose dorsale (contour, caméra)','°',0,120),N('llord','Lordose lombaire (contour, caméra)','°',0,120),N('lschob','Schöber modifié (10 cm → …)','cm',8,20),N('ldds','Distance doigts-sol','cm',-30,80),D('linc','Inclinaison latérale (distance doigt-sol)','cm',0,80),D('lri','Rotation interne de hanche','°',0,90),D('lslr','SLR / Lasègue (angle)','°',0,130),
+  C('lmob','Observations',[['hypo','Hypomobilité segmentaire (≥ 1 niveau, PA)'],['aber','Mouvements aberrants à la flexion']]),
+  R('lpit','Prone instability test',[['pos','Positif'],['neg','Négatif']]),
+  R('lcen','Mouvements répétés (McKenzie)',[['ext','Centralisation en extension'],['flex','Centralisation en flexion'],['lat','Centralisation en glissement latéral'],['peri','Périphéralisation en extension'],['aucun','Pas de réponse directionnelle']])]},
+ {t:'Force & neuro',qs:[MRC('lfq','Quadriceps (L3-L4)'),MRC('lfja','Jambier antérieur (L4-L5)'),MRC('lfelh','Long extenseur de l\'hallux (L5)'),MRC('lfts','Triceps sural (S1)'),N('lsor','Sorensen (endurance des extenseurs)','s',0,600),N('lshir','Shirado (endurance des fléchisseurs)','s',0,600),
+  C('lneu','Examen neurologique',[['laseg','Lasègue positif (< 70°, douleur de jambe)'],['croise','Lasègue croisé'],['leri','Léri positif'],['moteur','Déficit moteur'],['reflexe','Réflexe diminué / aboli'],['sensi','Déficit sensitif dermatomal']])]},
+ {t:'Fonction',qs:[N('leifel','EIFEL (Roland-Morris)','/24',0,24),N('lodi','Oswestry (ODI)','%',0,100),N('lpsfs','Échelle fonctionnelle spécifique (moyenne)','/10',0,10),N('ltug','Marche / test fonctionnel libre','s',0,600)]},
+ END],
+cls(g){const j=g.n('lj'),age=g.n('lage'),sl=g.avg('lslr'),ri=g.max('lri'),loc=g.r('lloc'),cen=g.r('lcen'),sb=g.n('lsbt'),sp=g.n('lsbp');
+ const out={stage:j==null?null:j<42?'aiguë (< 6 semaines)':j<=84?'subaiguë (6 à 12 semaines)':'chronique (> 12 semaines)',alerts:[],info:[],cats:[]};
+ if(g.h('lrf','qdc'))out.alerts.push(['u','Suspicion de syndrome de la queue de cheval : orientation médicale en urgence.']);
+ if(g.h('lrf','motprog'))out.alerts.push(['u','Déficit moteur sévère ou progressif : avis médical rapide.']);
+ ['ktc','poids','fievre','nuit','frac','age'].forEach(k=>{if(g.h('lrf',k))out.alerts.push(['w','Drapeau rouge : '+g.lab('lrf',k)+'. Réorientation à discuter.'])});
+ if(g.h('lrf','infl'))out.alerts.push(['w','Rythme inflammatoire : rachialgie inflammatoire à évoquer, avis rhumatologique.']);
+ if(sb!=null){const k=sb<=3?'faible':(sp!=null&&sp>=4)?'élevé':'moyen';out.info.push(`STarT Back : risque ${k} (score ${sb}/9${sp!=null?', psychosocial '+sp+'/5':''}).`)}
+ out.cats.push({n:'Manipulation (règle de Flynn / Childs)',need:4,c:[['Symptômes < 16 jours',j==null?null:j<16],['Pas de symptôme sous le genou',loc==null?null:loc!=='jambe'],['FABQ-W < 19',g.n('lfabq')==null?null:g.n('lfabq')<19],['Hypomobilité lombaire',g.h('lmob','hypo')||null],['RI de hanche > 35° (≥ 1 côté)',ri==null?null:ri>35]],o:'Manipulation lombo-pelvienne associée à l\'exercice actif.'});
+ out.cats.push({n:'Stabilisation (règle de Hicks)',need:3,c:[['Âge < 40 ans',age==null?null:age<40],['SLR moyen > 91°',sl==null?null:sl>91],['Mouvements aberrants',g.h('lmob','aber')||null],['Prone instability test positif',g.r('lpit')==null?null:g.r('lpit')==='pos']],o:'Exercices de contrôle moteur / stabilisation lombaire.'});
+ out.cats.push({n:'Exercices spécifiques (préférence directionnelle)',need:1,c:[['Centralisation dans une direction',cen==null?null:['ext','flex','lat'].includes(cen)]],o:cen&&['ext','flex','lat'].includes(cen)?'Exercices répétés en '+({ext:'extension',flex:'flexion',lat:'glissement latéral'})[cen]+', auto-traitement.':'Exercices répétés dans la direction de centralisation.'});
+ const neu=g.h('lneu','moteur')||g.h('lneu','reflexe')||g.h('lneu','sensi');
+ out.cats.push({n:'Atteinte radiculaire / traction',need:3,c:[['Irradiation sous le genou',loc==null?null:loc==='jambe'],['Lasègue, Lasègue croisé ou Léri positif',(g.h('lneu','laseg')||g.h('lneu','croise')||g.h('lneu','leri'))||null],['Signe neurologique déficitaire',neu||null],['Pas de centralisation',cen==null?null:['peri','aucun'].includes(cen)]],o:'Tableau compatible avec une radiculopathie (hernie discale à confirmer médicalement). Traction ou mise en décharge, neurodynamique, surveillance du déficit.'});
+ const fo=g.n('lodi');if(fo!=null)out.info.push(`Oswestry ${fo} % : incapacité ${fo<=20?'minime':fo<=40?'modérée':fo<=60?'sévère':fo<=80?'invalidante':'majeure'}.`);
+ return out}
+},
+cerv:{n:'Cervicalgie',s:'Cervicalgie, névralgie cervico-brachiale, entorse cervicale, céphalée cervicogénique',steps:[
+ {t:'Anamnèse',qs:[N('cj','Ancienneté des symptômes','jours',0,20000),N('cage','Âge','ans',5,110),R('csex','Sexe',[['F','Femme'],['M','Homme']]),
+  R('cmeca','Mécanisme',[['aucun','Sans traumatisme'],['whip','Traumatisme (coup du lapin, AVP, chute)'],['post','Postural / sur-utilisation']]),
+  C('cctx','Contexte',[['ecran','Travail sur écran prolongé'],['stress','Stress / sommeil perturbé'],['arret','Arrêt de travail'],['rec','Épisodes antérieurs']])]},
+ {t:'Drapeaux',qs:[C('crf','Drapeaux rouges',[['marche','Troubles de la marche'],['hoff','Signe de Hoffmann positif'],['bab','Signe de Babinski positif'],['supin','Réflexe styloradial inversé'],['cad','Signes 5D3N (vertiges, diplopie, dysarthrie, dysphagie, drop attack, nystagmus, nausées, engourdissement)'],['ceph','Céphalée brutale inhabituelle'],['ccr','Après trauma : ≥ 65 ans, mécanisme dangereux ou paresthésies des extrémités'],['gen','Fièvre, perte de poids, antécédent de cancer']],1),
+  C('cyf','Drapeaux jaunes',[['peur','Peur du mouvement'],['catas','Catastrophisme'],['humeur','Humeur dépressive / anxiété']])]},
+ {t:'Douleur',qs:[R('cloc','Topographie',[['loc','Cervicale centrale ou unilatérale'],['scap','Avec irradiation scapulaire'],['bras','Irradiation au membre supérieur']]),
+  N('cen','EN actuelle','/10',0,10),N('cenmax','EN maximale (semaine)','/10',0,10),
+  C('cass','Signes associés',[['cephuni','Céphalée unilatérale déclenchée par mouvements ou postures'],['paresth','Paresthésies du membre supérieur'],['vert','Vertiges, troubles de concentration post-traumatiques'],['fin','Douleur reproduite en fin d\'amplitude'],['provo','Douleur reproduite par provocation des structures cervicales']])]},
+ {t:'Mobilité',cam:1,qs:[N('ccva','Angle cranio-vertébral approché (caméra)','°',20,80),D('crot','Rotation','°',0,100),N('cflex','Flexion','°',0,90),N('cext','Extension','°',0,100),D('cinc','Inclinaison','°',0,70),D('cfrt','Test de flexion-rotation','°',0,60),
+  C('cmob','Observations',[['rom','Limitation des amplitudes'],['thor','Hypomobilité thoracique haute']])]},
+ {t:'Force & neuro',qs:[MRC('cfd','Deltoïde (C5)'),MRC('cfb','Biceps (C6)'),MRC('cft','Triceps (C7)'),MRC('cfi','Interosseux (C8-T1)'),N('cccft','CCFT : palier atteint','mmHg',20,30),N('cdnf','Endurance des fléchisseurs profonds','s',0,300),
+  C('cwain','Cluster de Wainner',[['ultt','ULTT A (médian) positif'],['rot60','Rotation homolatérale < 60°'],['distr','Test de distraction positif'],['spurl','Spurling positif']]),
+  C('cneu','Neurologique',[['moteur','Déficit moteur'],['reflexe','Réflexe diminué'],['sensi','Déficit sensitif dermatomal']])]},
+ {t:'Fonction',qs:[N('cndi','Neck Disability Index (NDI)','%',0,100),N('cpsfs','Échelle fonctionnelle spécifique (moyenne)','/10',0,10)]},
+ END],
+cls(g){const j=g.n('cj'),age=g.n('cage'),loc=g.r('cloc');
+ const out={stage:j==null?null:j<42?'aiguë (< 6 semaines)':j<=84?'subaiguë (6 à 12 semaines)':'chronique (> 12 semaines)',alerts:[],info:[],cats:[]};
+ const my=['marche','hoff','bab','supin'].filter(k=>g.h('crf',k)).length+(age!=null&&age>45?1:0);
+ if(my>=3)out.alerts.push(['u',`Cluster de Cook ${my}/5 : myélopathie cervicale probable, orientation médicale rapide.`]);
+ else if(my>=1&&['marche','hoff','bab','supin'].some(k=>g.h('crf',k)))out.alerts.push(['w',`Cluster de Cook ${my}/5 : myélopathie non exclue, à surveiller.`]);
+ if(g.h('crf','cad'))out.alerts.push(['u','Signes 5D3N : pathologie vasculaire cervicale à exclure, pas de manipulation, orientation urgente.']);
+ if(g.h('crf','ceph'))out.alerts.push(['u','Céphalée brutale inhabituelle : orientation médicale urgente.']);
+ if(g.h('crf','ccr'))out.alerts.push(['u','Critère de la Canadian C-Spine Rule : imagerie avant toute prise en charge.']);
+ if(g.h('crf','gen'))out.alerts.push(['w','Signes généraux : réorientation à discuter.']);
+ const rotmin=g.min('crot'),rot60=g.h('cwain','rot60')||(rotmin!=null&&rotmin<60);
+ const w=['ultt','distr','spurl'].filter(k=>g.h('cwain',k)).length+(rot60?1:0);
+ if(w)out.info.push(`Cluster de Wainner ${w}/4${w>=4?' : radiculopathie très probable':w>=3?' : radiculopathie probable':''}.`);
+ const rom=g.h('cmob','rom')||null;
+ out.cats.push({n:'Cervicalgie avec déficit de mobilité',need:3,c:[['Douleur cervicale localisée (± scapulaire)',loc==null?null:loc!=='bras'],['Limitation des amplitudes',rom],['Douleur en fin d\'amplitude ou à la provocation',(g.h('cass','fin')||g.h('cass','provo'))||null],['Pas d\'irradiation au membre supérieur',loc==null?null:loc!=='bras']],o:'Thérapie manuelle cervicale et thoracique, exercices de mobilité et de renforcement.'});
+ out.cats.push({n:'Cervicalgie avec trouble de la coordination (entorse cervicale)',need:3,c:[['Mécanisme traumatique',g.r('cmeca')==null?null:g.r('cmeca')==='whip'],['Déficit des fléchisseurs profonds (CCFT < 26 mmHg)',g.n('cccft')==null?null:g.n('cccft')<26],['Douleur reproduite par provocation',g.h('cass','provo')||null],['Signes post-traumatiques associés',g.h('cass','vert')||null]],o:'Éducation, exercices de coordination et d\'endurance (fléchisseurs profonds, scapulaires), reprise d\'activité progressive.'});
+ out.cats.push({n:'Céphalée cervicogénique',need:2,req:0,c:[['Céphalée unilatérale d\'origine cervicale',g.h('cass','cephuni')||null],['Flexion-rotation positif (< 32° ou écart > 10°)',(()=>{const a=g.n('cfrt_g'),b=g.n('cfrt_d');return a==null||b==null?null:Math.min(a,b)<32||Math.abs(a-b)>10})()],['Limitation des amplitudes',rom]],o:'Mobilisation / manipulation des cervicales hautes, exercices des fléchisseurs profonds.'});
+ out.cats.push({n:'Cervicalgie avec douleur irradiée (radiculopathie)',need:2,req:0,c:[['Irradiation au membre supérieur',loc==null?null:loc==='bras'],['Paresthésies',g.h('cass','paresth')||null],['Cluster de Wainner ≥ 3/4',w?w>=3:null]],o:'Mobilisation neurodynamique, traction cervicale intermittente, exercices ; surveillance du déficit.'});
+ const nd=g.n('cndi');if(nd!=null)out.info.push(`NDI ${nd} % : incapacité ${nd<10?'nulle':nd<30?'légère':nd<50?'modérée':nd<70?'sévère':'complète'}.`);
+ return out}
+},
+scol:{n:'Scoliose',s:'Scoliose idiopathique de l\'enfant, de l\'adolescent ou de l\'adulte, suivi corset, SEAS',steps:[
+ {t:'Anamnèse',qs:[N('sage','Âge','ans',0,100),R('ssex','Sexe',[['F','Fille / femme'],['M','Garçon / homme']]),
+  R('smat','Maturité',[['pre','Pré-pubertaire / pré-ménarche'],['m1','Ménarche < 1 an'],['m2','Ménarche > 1 an / puberté avancée'],['ad','Adulte']]),
+  C('sctx','Contexte',[['fam','Antécédents familiaux de scoliose'],['ortho','Suivi orthopédiste / MPR'],['corset','Corset en cours'],['kine','Kiné spécifique déjà débutée'],['sport','Sport régulier']])]},
+ {t:'Radiographie',qs:[N('scobb','Cobb de la courbure principale','°',0,150),N('scobb2','Cobb de la courbure secondaire','°',0,150),
+  R('sapex','Courbure principale',[['thor','Thoracique'],['thl','Thoraco-lombaire'],['lomb','Lombaire'],['double','Double majeure']]),R('sside','Convexité',[['d','Droite'],['g','Gauche']]),
+  R('srisser','Risser',[['0','0'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']])]},
+ {t:'Examen',cam:1,qs:[N('skyph','Cyphose dorsale (contour, caméra)','°',0,120),N('slord','Lordose lombaire (contour, caméra)','°',0,120),N('sfC','Flèche cervicale (caméra)','cm',0,20),N('sfL','Flèche lombaire (caméra)','cm',0,20),D('sinclA','Inclinaison du tronc (caméra)','°',0,90),D('srotA','Rotation du tronc (caméra)','°',0,90),N('satr','Rotation du tronc (scoliomètre, ATR)','°',0,40),N('sgib','Hauteur de gibbosité','mm',0,80),N('sfc7','Flèche C7','mm',0,150),N('sfl3','Flèche L3','mm',0,150),N('sdds','Distance doigts-sol','cm',-30,80),
+  R('ssag','Profil sagittal',[['hypo','Hypocyphose / dos plat'],['norm','Normal'],['hyper','Hypercyphose']]),
+  C('sobs','Observations',[['deseq','Déséquilibre frontal (fil à plomb)'],['epaul','Asymétrie épaules / plis de taille'],['raide','Faible réductibilité'],['douleur','Douleur rachidienne']]),
+  C('srf','Signes atypiques',[['neuro','Signes neurologiques (abdominaux cutanés, déficit)'],['nuit','Douleur importante ou nocturne'],['rapide','Évolution très rapide']],1)]},
+ {t:'Force & fonction',qs:[N('ssor','Sorensen','s',0,600),N('sen','EN douleur','/10',0,10),N('ssrs','SRS-22 (score moyen)','/5',1,5),N('sbssq','BSSQ corset','/24',0,24),N('sch','Corset : heures prescrites / jour','h',0,24),N('sch2','Corset : heures portées / jour','h',0,24)]},
+ END],
+cls(g){const age=g.n('sage'),cobb=g.n('scobb'),ri=g.r('srisser'),mat=g.r('smat');
+ const out={stage:null,alerts:[],info:[],cats:[]};
+ if(age!=null)out.info.push('Scoliose idiopathique présumée '+(age<3?'infantile':age<10?'juvénile':age<18?'de l\'adolescent':'de l\'adulte')+'.');
+ if(cobb!=null)out.stage=cobb<10?'asymétrie < 10° (pas de scoliose structurale)':cobb<=20?'faible (≤ 20°)':cobb<=35?'modérée (21–35°)':cobb<=40?'modérée à sévère (36–40°)':cobb<=50?'sévère (41–50°)':cobb<=55?'sévère à très sévère (51–55°)':'très sévère (≥ 56°)';
+ const imm=(ri!=null&&+ri<=2)||mat==='pre'||mat==='m1',matr=(ri!=null&&+ri>=4)||mat==='ad'||mat==='m2';
+ if(g.r('sapex')==='thor'&&g.r('sside')==='g')out.alerts.push(['w','Courbure thoracique gauche : forme atypique, avis médical (IRM à discuter).']);
+ if(g.h('srf','neuro'))out.alerts.push(['u','Signes neurologiques : scoliose secondaire à exclure, avis médical.']);
+ if(g.h('srf','nuit'))out.alerts.push(['w','Douleur importante ou nocturne : cause sous-jacente à exclure.']);
+ if(g.h('srf','rapide'))out.alerts.push(['w','Évolution rapide : avis du médecin prescripteur.']);
+ if(cobb!=null&&(imm||matr)){
+  const risk=imm?(cobb>=20?'élevé':cobb>=10?'modéré':'faible'):(cobb>30?'possible à l\'âge adulte (> 30°)':'faible');
+  out.info.push(`Maturité : ${imm?'squelette immature':'squelette mature'} · risque d'évolution ${risk}.`);
+  let o;if(imm)o=cobb<=20?'Exercices spécifiques (PSSE type SEAS) et surveillance radiologique.':cobb<=25?'Exercices spécifiques ; corset à discuter avec le médecin.':cobb<=45?'Corset (prescription médicale) associé aux exercices spécifiques.':'Avis chirurgical à discuter.';
+  else o=cobb<=45?'Exercices spécifiques selon douleur, équilibre et évolution ; surveillance.':'Surveillance de l\'évolution et avis spécialisé.';
+  out.cats.push({n:'Orientation thérapeutique (repères SOSORT)',need:2,c:[['Cobb renseigné',true],['Maturité renseignée (Risser ou puberté)',true]],o:o+' Repères indicatifs, à confronter aux recommandations SOSORT et à l\'avis du médecin.'});
+ }
+ const h1=g.n('sch'),h2=g.n('sch2');if(h1&&h2!=null)out.info.push(`Observance du corset : ${Math.round(h2/h1*100)} % (${h2} h / ${h1} h).`);
+ const atr=g.n('satr');if(atr!=null)out.info.push(`ATR ${atr}°${atr>=7?' (≥ 7° : seuil habituel de dépistage dépassé)':''}.`);
+ return out}
+}
+};
+
+/* ---------- état ---------- */
+const blank=()=>({p:null,code:'',ini:'',date:today(),a:{},step:0});
+const KPR=LS('bilan-cocher-praticiens-v1'),KACT=LS('bilan-cocher-praticien-actif-v1');
+const H0=()=>({id:'p'+Date.now(),ini:'',nom:'',prenom:'',prof:'Masseur-kinésithérapeute',adeli:'',lieu:'Centre Vertika',adr:'30 rue des Électriciens',cp:'13012 Marseille',tel:'04 84 99 00 63',mail:'',ville:'Marseille',logo:''});
+let st=blank(),base=KBASE.get()||[],prats=KPR.get()||[],act=KACT.get();
+let head=prats.find(p=>p.id===act)||prats[0]||null;
+const sharedLogo=()=>prats.find(p=>p.logo)?.logo||'';
+const save=()=>KCUR.set(st);
+const ctx=a=>{const nv=x=>x===''||x==null||isNaN(+x)?null:+x;return{
+ n:id=>nv(a[id]),r:id=>a[id]??null,h:(id,v)=>Array.isArray(a[id])&&a[id].includes(v),
+ lab:(id,v)=>{for(const s of P[st.p].steps)for(const q of s.qs)if(q.id===id)return(q.o.find(o=>o[0]===v)||[,v])[1];return v},
+ avg:id=>{const g=nv(a[id+'_g']),d=nv(a[id+'_d']);return g==null||d==null?null:(g+d)/2},
+ max:id=>{const v=[nv(a[id+'_g']),nv(a[id+'_d'])].filter(x=>x!=null);return v.length?Math.max(...v):null},
+ min:id=>{const v=[nv(a[id+'_g']),nv(a[id+'_d'])].filter(x=>x!=null);return v.length?Math.min(...v):null}}};
+const evalCat=c=>{const met=c.c.filter(x=>x[1]===true).length,unk=c.c.filter(x=>x[1]==null).length,ok=met>=c.need&&(c.req==null||c.c[c.req][1]===true);return{met,unk,ok}};
+const result=()=>P[st.p].cls(ctx(st.a));
+
+/* ---------- rendu ---------- */
+$('pgrid').innerHTML=Object.entries(P).map(([k,p])=>`<button class="pcard" data-p="${k}"><strong>${p.n}</strong><span>${p.s}</span></button>`).join('');
+const filled=q=>q.t==='p'?(st.a[q.id+'_g']??'')!==''||(st.a[q.id+'_d']??'')!=='':q.t==='c'?(st.a[q.id]||[]).length>0:(st.a[q.id]??'')!=='';
+function qHtml(q){
+ const v=st.a[q.id];
+ if(q.t==='r'||q.t==='c'){const sel=q.t==='r'?[v]:(v||[]);return `<div class="q"><p>${esc(q.l)}${q.t==='c'?' <small>(plusieurs choix)</small>':''}</p><div class="chips">${q.o.map(([k,l])=>`<button class="chip${q.red?' red':''}" data-q="${q.id}" data-v="${k}" aria-pressed="${sel.includes(k)}">${esc(l)}</button>`).join('')}</div></div>`}
+ if(q.t==='n')return `<div class="q"><p>${esc(q.l)}</p><div class="num"><label><input type="number" inputmode="decimal" step="any" id="f_${q.id}" data-n="${q.id}" min="${q.min}" max="${q.max}" value="${esc(v??'')}"> ${esc(q.u)}</label></div></div>`;
+ if(q.t==='p')return `<div class="q"><p>${esc(q.l)}</p><div class="num">${['g','d'].map(s=>`<label>${s==='g'?'Gauche':'Droite'} <input type="number" inputmode="decimal" step="any" id="f_${q.id}_${s}" data-n="${q.id}_${s}" min="${q.min}" max="${q.max}" value="${esc(st.a[q.id+'_'+s]??'')}"> ${esc(q.u)}</label>`).join('')}</div></div>`;
+ return `<div class="q"><p>${esc(q.l)}</p><textarea id="f_${q.id}" data-n="${q.id}">${esc(v??'')}</textarea></div>`;
+}
+function render(){
+ const on=!!st.p;$('start').classList.toggle('hide',on);$('work').classList.toggle('hide',!on);
+ $('code').value=st.code;$('ini').value=st.ini;$('dt').value=st.date;$('bBase').textContent=`Base de recherche (${base.length})`;
+ if(!on)return;
+ const p=P[st.p];
+ $('nav').innerHTML=`<div class="pt">Bilan<b>${p.n}</b></div>`+p.steps.map((s,i)=>{const n=s.qs.filter(filled).length;return `<button class="st${i===st.step?' on':''}" data-s="${i}"><span>${s.t}</span><i>${n}/${s.qs.length}</i></button>`}).join('');
+ const s=p.steps[st.step];
+ $('form').innerHTML=`<h2>${s.t}</h2>${s.cam?`<div class="cambar"><div><b>Mesures à la caméra</b><span class="small mut">${st.p==='cerv'?'Faites les tests cervicaux à la caméra':'Faites le bilan dos dans l\'outil caméra'}, enregistrez, puis importez les valeurs ici.</span></div><a class="btn" href="${st.p==='cerv'?'cervical/?code='+encodeURIComponent(st.code):'camera/'}" target="_blank" rel="noopener">Ouvrir l'outil caméra</a><button class="pri" id="bCam">Importer les mesures</button></div>`:''}${s.qs.map(qHtml).join('')}<div class="fnav"><button class="ghost" id="bPrev"${st.step?'':' disabled'}>← Précédent</button>${st.step<p.steps.length-1?'<button id="bNext">Suivant →</button>':''}<button class="pri sp" id="bRep">Rédiger le bilan</button></div>`;
+ side();
+}
+function side(){
+ const r=result();let h='<h3>Synthèse en direct</h3>';
+ if(r.stage)h+=`<div class="info"><b>${st.p==='scol'?'Sévérité':'Stade'}</b> : ${esc(r.stage)}</div>`;
+ r.alerts.forEach(([k,t])=>h+=`<div class="alert${k==='u'?' u':''}">${esc(t)}</div>`);
+ r.info.forEach(t=>h+=`<div class="info">${esc(t)}</div>`);
+ r.cats.forEach(c=>{const e=evalCat(c);h+=`<div class="cat${e.ok?' yes':''}"><h4>${esc(c.n)}<span>${e.ok?'retenu':`${e.met}/${c.need} requis`}</span></h4><div class="meter"><div style="width:${Math.min(100,e.met/c.c.length*100)}%"></div></div><ul>${c.c.map(([l,v])=>`<li><b>${v===true?'✓':v===false?'✗':'?'}</b><span${v==null?' class="mut"':''}>${esc(l)}</span></li>`).join('')}</ul>${e.ok?`<p class="o">${esc(c.o)}</p>`:e.unk?`<p class="o">${e.unk} critère(s) non renseigné(s)</p>`:''}</div>`});
+ if(!r.cats.length&&!r.alerts.length&&!r.info.length)h+='<p class="mut small">Les classifications apparaissent au fil des réponses.</p>';
+ h+='<p class="mut small">Aide à la décision : l\'hypothèse diagnostique reste celle du praticien.</p>';
+ $('side').innerHTML=h;
+}
+
+/* ---------- interactions ---------- */
+$('pgrid').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;if(!head){headModal();toast('Créez d\'abord votre profil praticien.');return}st.p=b.dataset.p;st.step=0;if(!st.code)st.code=nextCode();save();render();scrollTo(0,0)};
+$('nav').onclick=e=>{const b=e.target.closest('[data-s]');if(b){st.step=+b.dataset.s;save();render();scrollTo(0,0)}};
+$('form').addEventListener('click',e=>{
+ const c=e.target.closest('.chip');
+ if(c){const q=P[st.p].steps[st.step].qs.find(x=>x.id===c.dataset.q),v=c.dataset.v;
+  if(q.t==='r'){st.a[q.id]=st.a[q.id]===v?null:v;c.parentNode.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===st.a[q.id]))}
+  else{const arr=st.a[q.id]||[];st.a[q.id]=arr.includes(v)?arr.filter(x=>x!==v):arr.concat(v);c.setAttribute('aria-pressed',st.a[q.id].includes(v))}
+  save();side();navCount();return}
+ if(e.target.id==='bPrev'){st.step--;save();render();scrollTo(0,0)}
+ if(e.target.id==='bNext'){st.step++;save();render();scrollTo(0,0)}
+ if(e.target.id==='bRep')report();
+ if(e.target.id==='bCam')camImport();
+});
+$('form').addEventListener('input',e=>{const k=e.target.dataset.n;if(!k)return;st.a[k]=e.target.value;save();side();navCount()});
+function navCount(){const p=P[st.p];document.querySelectorAll('#nav .st').forEach((b,i)=>b.querySelector('i').textContent=p.steps[i].qs.filter(filled).length+'/'+p.steps[i].qs.length)}
+$('code').oninput=e=>{st.code=e.target.value.trim();save()};$('ini').oninput=e=>{st.ini=e.target.value;save()};$('dt').oninput=e=>{st.date=e.target.value;save()};
+function nextCode(){const pre='VTK-'+((head&&head.ini)||'XX').toUpperCase()+'-';const n=base.filter(b=>String(b.code).startsWith(pre)).map(b=>+(String(b.code).match(/(\d+)$/)||[,0])[1]).reduce((a,b)=>Math.max(a,b),0)+1;return pre+String(n).padStart(4,'0')}
+
+/* ---------- import depuis l'outil caméra (même appareil) ---------- */
+const CAM={lomb:{flex:'lflexA',ext:'lextA',inclG:'linclA_g',inclD:'linclA_d',rotG:'lrotA_g',rotD:'lrotA_d',dds:'ldds',sor:'lsor',shi:'lshir',kyph:'lkyph',lord:'llord'},
+ scol:{kyph:'skyph',lord:'slord',fC:'sfC',fL:'sfL',inclG:'sinclA_g',inclD:'sinclA_d',rotG:'srotA_g',rotD:'srotA_d',dds:'sdds',sor:'ssor'},
+ cerv:{cva:'ccva',flex:'cflex',ext:'cext',inclG:'cinc_g',inclD:'cinc_d',rotG:'crot_g',rotD:'crot_d',frtG:'cfrt_g',frtD:'cfrt_d',dnf:'cdnf'}};
+const CAMDB={lomb:'bilanPostural',scol:'bilanPostural',cerv:'bilanCervical'};
+function camDB(name){return new Promise(res=>{try{const r=indexedDB.open(name);r.onupgradeneeded=e=>{try{e.target.transaction.abort()}catch(x){}};r.onsuccess=()=>{const d=r.result;if(!d.objectStoreNames.contains('bilans')){d.close();res(null)}else res(d)};r.onerror=()=>res(null)}catch(e){res(null)}})}
+const camAll=(d,st)=>new Promise(res=>{try{const q=d.transaction(st,'readonly').objectStore(st).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}});
+async function camImport(){
+ const d=await camDB(CAMDB[st.p]);
+ if(!d){modal(`<h2>Aucun bilan caméra</h2><p>Aucun bilan de l'outil caméra n'est enregistré sur cet appareil. Ouvrez l'outil caméra, faites les tests, puis enregistrez-les.</p><div class="bar"><button data-x class="sp">Fermer</button></div>`);return}
+ const [bs,ps]=await Promise.all([camAll(d,'bilans'),d.objectStoreNames.contains('patients')?camAll(d,'patients'):[]]);d.close();
+ const map=CAM[st.p]||{},list=bs.filter(b=>(b.vals||[]).some(v=>map[v.k]||map[String(v.k).replace(/^m_/,'')])).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,40);
+ const pn=b=>b.code?b.code:((ps.find(p=>p.id===b.pid)||{}).name||'Patient');
+ modal(`<h2>Importer les mesures caméra</h2><p class="small mut" style="margin:0">Bilans enregistrés dans l'outil caméra de cet appareil. Le nom du patient ne sera pas copié dans la base de recherche.</p>
+ ${list.length?`<div style="overflow-x:auto"><table><thead><tr><th>Patient</th><th>Date</th><th>Test</th><th></th></tr></thead><tbody>${list.map(b=>`<tr><td>${esc(pn(b))}${b.code&&b.code===st.code?' ✓':''}</td><td>${esc(new Date(b.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}</td><td>${esc(b.modeName||b.mode)}</td><td><button data-cam="${esc(b.id)}">Importer</button></td></tr>`).join('')}</tbody></table></div>`:'<p>Aucun bilan caméra ne contient de mesure utile pour cette pathologie.</p>'}
+ <div class="bar"><button data-x class="sp">Fermer</button></div>`,()=>{
+  $('box').querySelectorAll('[data-cam]').forEach(btn=>btn.onclick=()=>{
+   const b=list.find(x=>x.id===btn.dataset.cam);let n=0;const got=[];
+   (b.vals||[]).forEach(v=>{const k=map[v.k]||(String(v.k).startsWith('m_')&&!(b.vals||[]).some(w=>w.k===v.k.slice(2))?map[v.k.slice(2)]:null);if(k&&typeof v.v==='number'&&isFinite(v.v)){st.a[k]=String(Math.round(v.v*10)/10);n++;got.push(v.l+' : '+(Math.round(v.v*10)/10)+' '+(v.u||''))}});
+   st.camFrom=b.id;save();close();render();
+   modal(`<h2>${n} mesure(s) importée(s)</h2><p class="small">${got.map(esc).join('<br>')}</p><p class="small mut">Vérifiez les valeurs : ce sont des estimations par vision artificielle.</p><div class="bar"><button data-x class="pri sp">OK</button></div>`);
+  });
+ });
+}
+
+/* ---------- modales ---------- */
+function modal(html,after){$('box').innerHTML=html;$('ov').classList.remove('hide');after&&after()}
+const close=()=>$('ov').classList.add('hide');
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-x]'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('bNew').onclick=()=>modal(`<h2>Nouveau bilan ?</h2><p>Le bilan en cours sera effacé. ${inBase()?'Il est déjà dans la base.':'<b>Il n\'est pas encore enregistré dans la base.</b>'}</p><div class="bar"><button data-x>Annuler</button><button class="pri sp" id="cNew">Effacer et recommencer</button></div>`,()=>$('cNew').onclick=()=>{st=blank();save();close();render()});
+const inBase=()=>base.some(b=>b.code===st.code&&b.date===st.date&&b.p===st.p);
+
+/* ---------- rédaction ---------- */
+function compose(){
+ const p=P[st.p],a=st.a,d=st.date?st.date.split('-').reverse().join('/'):'';let t=`BILAN DIAGNOSTIC KINÉSITHÉRAPIQUE\n${p.n}${st.ini?' · Patient : '+st.ini:''}${d?' · '+d:''}\n`;
+ p.steps.forEach(s=>{if(s===END)return;const L=[];s.qs.forEach(q=>{
+  if(q.t==='r'&&a[q.id])L.push(`${q.l} : ${(q.o.find(o=>o[0]===a[q.id])||[,a[q.id]])[1]}`);
+  if(q.t==='c'&&(a[q.id]||[]).length)L.push(`${q.l} : ${a[q.id].map(v=>(q.o.find(o=>o[0]===v)||[,v])[1]).join(' ; ')}`);
+  if(q.t==='n'&&(a[q.id]??'')!=='')L.push(`${q.l} : ${a[q.id]} ${q.u}`);
+  if(q.t==='p'&&filled(q))L.push(`${q.l} : G ${a[q.id+'_g']||'–'} / D ${a[q.id+'_d']||'–'} ${q.u}`);
+ });if(L.length)t+=`\n${s.t.toUpperCase()}\n${L.join('\n')}\n`});
+ const r=result(),L=[];
+ if(r.stage)L.push((st.p==='scol'?'Sévérité : ':'Évolution ')+r.stage+'.');
+ r.info.forEach(x=>L.push(x));
+ r.cats.forEach(c=>{const e=evalCat(c);if(e.ok)L.push(`${c.n} (${e.met}/${c.c.length} critères : ${c.c.filter(x=>x[1]===true).map(x=>x[0]).join(', ')}). Orientation : ${c.o}`)});
+ r.alerts.forEach(([,x])=>L.push('Alerte : '+x));
+ if(L.length)t+=`\nDIAGNOSTIC KINÉSITHÉRAPIQUE\n${L.join('\n')}\n`;
+ if((a.obj||'').trim())t+=`\nOBJECTIFS\n${a.obj.trim()}\n`;
+ if((a.plan||'').trim())t+=`\nPLAN DE TRAITEMENT\n${a.plan.trim()}\n`;
+ return t.trim();
+}
+function report(){
+ modal(`<h2>Bilan rédigé</h2><p class="small mut" style="margin:0">Relisez et modifiez si besoin avant de copier ou de télécharger.</p><textarea class="rep" id="rep" aria-label="Bilan rédigé"></textarea>
+ <div class="bar"><button data-x>Fermer</button><button class="ghost" id="rGen">Régénérer</button><button id="rBase" class="sp">${inBase()?'Mettre à jour dans la base':'Enregistrer dans la base'}</button><button id="rPdf">PDF</button><button class="pri" id="rCpy">Copier pour Follow</button></div>`,()=>{
+  $('rep').value=st.draft&&st.draftFor===JSON.stringify(st.a)?st.draft:compose();
+  $('rep').oninput=e=>{st.draft=e.target.value;st.draftFor=JSON.stringify(st.a);save()};
+  $('rGen').onclick=()=>{$('rep').value=compose();st.draft=null;save()};
+  $('rCpy').onclick=()=>navigator.clipboard.writeText($('rep').value).then(()=>toast('Bilan copié : collez-le dans Follow.')).catch(()=>{$('rep').select();toast('Texte sélectionné : Ctrl+C / Cmd+C.')});
+  $('rPdf').onclick=()=>makePdf($('rep').value);
+  $('rBase').onclick=()=>{addBase();$('rBase').textContent='Mettre à jour dans la base'};
+ });
+}
+
+/* ---------- base de recherche ---------- */
+function addBase(){
+ if(!st.code){toast('Indiquez un code étude.');return}
+ const a={};Object.entries(st.a).forEach(([k,v])=>{const q=findQ(k);if(q&&q.t==='x')return;a[k]=v});
+ const r=result(),cls={};r.cats.forEach((c,i)=>{const e=evalCat(c);cls['k'+i]={ok:e.ok?1:0,n:e.met}});
+ const rec={code:st.code,date:st.date,p:st.p,prat:head?head.ini:'',a,stage:r.stage,cls,alerts:r.alerts.length,saved:new Date().toISOString()};
+ const i=base.findIndex(b=>b.code===rec.code&&b.date===rec.date&&b.p===rec.p);
+ if(i>=0)base[i]=rec;else base.push(rec);
+ toast(KBASE.set(base)?'Enregistré dans la base ('+base.length+' bilans).':'Stockage impossible : exportez la base.');render();
+}
+const QP={};Object.entries(P).forEach(([k,p])=>p.steps.forEach(s=>{if(s!==END)s.qs.forEach(q=>QP[q.id]=k)}));
+function findQ(k){for(const p of Object.values(P))for(const s of p.steps)for(const q of s.qs)if(q.id===k||(q.t==='p'&&(k===q.id+'_g'||k===q.id+'_d')))return q;return null}
+function columns(pk){
+ const cols=[['code_etude','Code étude','texte',''],['praticien','Initiales du praticien','texte',''],['date_bilan','Date du bilan','date',''],['pathologie','Pathologie','code',Object.entries(P).map(([k,p])=>k+'='+p.n).join(' | ')],['stade','Stade / sévérité','texte','']];
+ Object.entries(P).forEach(([k,p])=>{if(pk&&pk!==k)return;p.steps.forEach(s=>s.qs.forEach(q=>{
+  if(q.t==='x')return;
+  if(q.t==='n')cols.push([q.id,q.l,'nombre',q.u]);
+  if(q.t==='p'){cols.push([q.id+'_g',q.l+' (gauche)','nombre',q.u]);cols.push([q.id+'_d',q.l+' (droite)','nombre',q.u])}
+  if(q.t==='r')cols.push([q.id,q.l,'code',q.o.map(o=>o[0]+'='+o[1]).join(' | ')]);
+  if(q.t==='c')q.o.forEach(o=>cols.push([q.id+'_'+o[0],q.l+' : '+o[1],'0/1','']));
+ }));
+ sampleCats(k).forEach((n,i)=>{cols.push([`cls_${k}_${i}_retenu`,n+' : retenu','0/1',''],[`cls_${k}_${i}_criteres`,n+' : critères remplis','nombre',''])})});
+ cols.push(['nb_alertes','Nombre d\'alertes (drapeaux)','nombre','']);
+ return cols;
+}
+function sampleCats(k){const names={lomb:['Manipulation (Flynn/Childs)','Stabilisation (Hicks)','Préférence directionnelle','Radiculaire / traction'],cerv:['Déficit de mobilité','Trouble de la coordination','Céphalée cervicogénique','Douleur irradiée'],scol:['Orientation SOSORT']};return names[k]||[]}
+const num=v=>v===''||v==null?'':String(v).replace('.',',');
+const cell=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function csv(pk){
+ const cols=columns(pk),rows=base.filter(b=>!pk||b.p===pk);
+ const out=[cols.map(c=>c[0]).join(';')];
+ rows.forEach(b=>{out.push(cols.map(([id,,t])=>{
+  if(id==='code_etude')return b.code;if(id==='praticien')return b.prat||'';if(id==='date_bilan')return b.date;if(id==='pathologie')return b.p;if(id==='stade')return b.stage||'';if(id==='nb_alertes')return b.alerts;
+  let m=id.match(/^cls_(\w+?)_(\d+)_(retenu|criteres)$/);if(m){if(m[1]!==b.p)return '';const c=b.cls['k'+m[2]];return c?(m[3]==='retenu'?c.ok:c.n):''}
+  if(t==='0/1'){const qid=id.slice(0,id.indexOf('_'));if(QP[qid]!==b.p)return '';return (b.a[qid]||[]).includes(id.slice(qid.length+1))?1:0}
+  if(QP[id.replace(/_[gd]$/,'')]&&QP[id.replace(/_[gd]$/,'')]!==b.p)return '';
+  return t==='nombre'?num(b.a[id]):(b.a[id]??'')
+ }).map(cell).join(';'))});
+ return '\ufeff'+out.join('\r\n');
+}
+const dict=pk=>'\ufeff'+['variable;libellé;type;unité ou codes'].concat(columns(pk).map(c=>c.map(cell).join(';'))).join('\r\n');
+function saveFile(name,data,type){
+ const u=URL.createObjectURL(new Blob([data],{type})),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},1500);toast('Fichier enregistré : '+name);
+}
+$('bBase').onclick=baseModal;
+function baseModal(){
+ const by=Object.keys(P).map(k=>[k,base.filter(b=>b.p===k).length]);
+ modal(`<h2>Base de recherche</h2>
+ <p class="small mut" style="margin:0">${base.length} bilan(s) sur cet appareil. Données pseudonymisées : code étude, âge, variables codées. Ni initiales ni texte libre.</p>
+ <div class="bar"><label class="small">Pathologie <select id="bp"><option value="">Toutes</option>${by.map(([k,n])=>`<option value="${k}">${P[k].n} (${n})</option>`).join('')}</select></label></div>
+ <div class="bar"><button class="pri" id="xCsv">Exporter les données (CSV)</button><button id="xDict">Dictionnaire des variables</button></div>
+ <div class="bar"><button class="ghost" id="xBak">Sauvegarde complète (.json)</button><label class="ghost" style="border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer">Restaurer une sauvegarde…<input type="file" id="xRes" accept=".json,application/json" style="display:none"></label></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Code</th><th>Date</th><th>Pathologie</th><th>Classification retenue</th><th></th></tr></thead><tbody>${base.slice().reverse().map(b=>{const n=sampleCats(b.p),ok=Object.entries(b.cls).filter(([,c])=>c.ok).map(([k])=>n[+k.slice(1)]).join(', ');return `<tr><td>${esc(b.code)}</td><td>${esc(b.date)}</td><td>${esc(P[b.p]?.n||b.p)}</td><td>${esc(ok||'–')}</td><td><button class="ghost" data-del="${esc(b.code)}|${esc(b.date)}|${esc(b.p)}">Supprimer</button></td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Aucun bilan enregistré.</td></tr>'}</tbody></table></div>
+ <div class="bar"><button data-x class="sp">Fermer</button></div>`,()=>{
+  const pk=()=>$('bp').value;
+  $('xCsv').onclick=()=>saveFile(`base-bilans${pk()?'-'+pk():''}-${today()}.csv`,csv(pk()),'text/csv');
+  $('xDict').onclick=()=>saveFile(`dictionnaire-variables${pk()?'-'+pk():''}.csv`,dict(pk()),'text/csv');
+  $('xBak').onclick=()=>saveFile(`sauvegarde-base-bilans-${today()}.json`,JSON.stringify({v:1,base},null,1),'application/json');
+  $('xRes').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.base))throw 0;let n=0;d.base.forEach(r=>{if(!P[r.p])return;const i=base.findIndex(b=>b.code===r.code&&b.date===r.date&&b.p===r.p);if(i>=0)base[i]=r;else{base.push(r);n++}});KBASE.set(base);toast(n+' bilan(s) ajouté(s).');baseModal();render()}).catch(()=>toast('Fichier de sauvegarde invalide.'))};
+  $('box').querySelector('tbody').onclick=e=>{const k=e.target.dataset.del;if(!k)return;const [c,d,p]=k.split('|');if(e.target.dataset.sure){base=base.filter(b=>!(b.code===c&&b.date===d&&b.p===p));KBASE.set(base);baseModal();render()}else{e.target.dataset.sure=1;e.target.textContent='Confirmer'}};
+ });
+}
+
+/* ---------- en-tête & PDF ---------- */
+const HF=[['ini','Initiales (préfixe des codes)'],['prenom','Prénom'],['nom','Nom'],['prof','Profession'],['adeli','N° ADELI / RPPS'],['lieu','Cabinet'],['adr','Adresse'],['cp','Code postal et ville'],['tel','Téléphone'],['mail','E-mail'],['ville','Ville pour « Fait à »']];
+function pratSel(){$('prat').innerHTML=prats.length?prats.map(p=>`<option value="${esc(p.id)}"${head&&p.id===head.id?' selected':''}>${esc((p.prenom+' '+p.nom).trim()||p.ini||'Praticien')}</option>`).join(''):'<option value="">Aucun praticien</option>'}
+$('prat').onchange=e=>{head=prats.find(p=>p.id===e.target.value)||null;KACT.set(head?.id);if(!st.p)st.code='';save();render();toast('Praticien : '+(head?(head.prenom+' '+head.nom):''))};
+function headModal(next,edit){
+ const h=edit||head||Object.assign(H0(),{logo:sharedLogo()});let logo=h.logo||'';const isNew=!prats.includes(h);
+ modal(`<h2>${isNew?'Nouveau praticien':'Profil praticien'}</h2><p class="small mut" style="margin:0">Reste sur cet appareil. Sert pour l'en-tête et la signature du PDF, et pour le préfixe des codes d'étude.</p>
+ ${prats.length?`<div class="bar">${prats.map(p=>`<button class="ghost" data-ed="${esc(p.id)}"${p===h?' aria-pressed="true" style="border-color:var(--ink)"':''}>${esc((p.prenom+' '+p.nom).trim()||p.ini)}</button>`).join('')}<button class="ghost" data-ed="new">+ Ajouter</button></div>`:''}
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px">${HF.map(([k,l])=>`<label class="small">${l}<input id="h_${k}" style="width:100%;margin-top:4px" value="${esc(h[k])}"></label>`).join('')}</div>
+ <div class="bar" style="border-top:1px solid var(--line);padding-top:12px"><span style="flex:1">Logo (PNG ou JPG)<br><span class="small mut" id="lgI">${logo?'Logo chargé':'Aucun logo'}</span></span><img id="lgP" alt="" style="max-height:48px;max-width:140px;${logo?'':'display:none'}" src="${logo}"><label style="border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer">Choisir…<input type="file" id="lgF" accept="image/png,image/jpeg" style="display:none"></label><button class="ghost" id="lgD">Retirer</button></div>
+ <div class="bar">${isNew?'':'<button class="ghost" id="hDel">Supprimer ce profil</button>'}<button data-x class="sp">Fermer</button><button class="pri" id="hS">Enregistrer</button></div>`,()=>{
+  $('box').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>headModal(next,b.dataset.ed==='new'?Object.assign(H0(),{logo:sharedLogo()}):prats.find(p=>p.id===b.dataset.ed)));
+  $('lgF').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,600/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);logo=c.toDataURL('image/jpeg',.92);$('lgP').src=logo;$('lgP').style.display='';$('lgI').textContent=f.name};im.src=r.result};r.readAsDataURL(f)};
+  $('lgD').onclick=()=>{logo='';$('lgP').style.display='none';$('lgI').textContent='Aucun logo'};
+  if($('hDel'))$('hDel').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Confirmer la suppression';return}prats=prats.filter(p=>p!==h);KPR.set(prats);head=prats[0]||null;KACT.set(head?.id);pratSel();close();render()};
+  $('hS').onclick=()=>{HF.forEach(([k])=>h[k]=$('h_'+k).value.trim());h.ini=h.ini.replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,4);h.logo=logo;
+   if(!h.ini||!h.nom){toast('Initiales et nom sont nécessaires.');return}
+   if(isNew)prats.push(h);head=h;KPR.set(prats);KACT.set(h.id);pratSel();close();toast('Profil enregistré');if(!st.p)st.code='';render();next&&next()};
+ });
+}
+$('bHead').onclick=()=>headModal();
+function makePdf(text){
+ const J=window.jspdf?.jsPDF;if(!J){toast('Module PDF en cours de chargement, réessayez.');return}
+ if(!head||!head.adeli){headModal(()=>report());toast('Complétez le profil praticien (n° ADELI / RPPS).');return}
+ const doc=new J({unit:'mm',format:'a4'}),W=210,M=18,CW=W-2*M,BOT=272,fr=st.date?st.date.split('-').reverse().join('/'):'',name=`${head.prenom} ${head.nom}`.trim();
+ let y=0;
+ const header=()=>{let x0=M,lh=0;
+  if(head.logo){try{const pr=doc.getImageProperties(head.logo),w=Math.min(45,pr.width/pr.height*18);lh=w/(pr.width/pr.height);doc.addImage(head.logo,'JPEG',M,13,w,lh);x0=M+w+6}catch(e){}}
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(20);doc.text(name,x0,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(70);doc.text([head.prof,'N° ADELI / RPPS : '+head.adeli],x0,25.5);
+  const r=[head.lieu,head.adr,head.cp,head.tel?'Tél. '+head.tel:'',head.mail].filter(Boolean);doc.text(r,W-M,20,{align:'right'});
+  const hb=Math.max(31,20+r.length*4.2,13+lh)+2;doc.setDrawColor(200,55,30);doc.setLineWidth(.6);doc.line(M,hb,W-M,hb);y=hb+8};
+ const need=h=>{if(y+h>BOT){doc.addPage();header()}};
+ header();
+ const lines=text.split('\n'),isH=l=>l.length>3&&l===l.toUpperCase()&&/[A-ZÀ-Ý]/.test(l)&&!/[:.]/.test(l);
+ lines.forEach((l,i)=>{
+  if(i===0&&isH(l)){doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(20);doc.text('Bilan diagnostic kinésithérapique',M,y);y+=6.5;return}
+  if(i===1){doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(60);doc.text(l,M,y);y+=10;return}
+  if(!l.trim()){y+=2.5;return}
+  if(isH(l)){need(14);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(200,55,30);doc.text(l,M,y);y+=5.5;return}
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(25);
+  doc.splitTextToSize(l,CW).forEach(s=>{need(5);doc.text(s,M,y);y+=4.9});
+ });
+ need(30);y=Math.max(y+6,BOT-26);
+ doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(25);doc.text(`Fait à ${head.ville||''}, le ${fr}`,W-M,y,{align:'right'});
+ doc.setFont('helvetica','bolditalic');doc.setFontSize(12);doc.text(name,W-M,y+9,{align:'right'});
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(head.prof,W-M,y+14,{align:'right'});
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8.5);doc.setTextColor(120);doc.text(`${name} · ${P[st.p].n}${fr?' · '+fr:''}`,M,287);doc.text(`${i} / ${n}`,W-M,287,{align:'right'})}
+ saveFile(`Bilan ${(st.ini||st.code||'patient').replace(/[^\p{L}\p{N} _.-]/gu,'')} ${st.date||''}.pdf`.replace(/\s+/g,' '),doc.output('arraybuffer'),'application/pdf');
+}
+
+/* ---------- démarrage ---------- */
+function start(){
+ const s=KCUR.get();if(s&&s.a)st=Object.assign(blank(),s);
+ render();
+}
+pratSel();start();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+}
+</script>
+</body>
+</html>
