@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilan cervical caméra</title>
+<meta name="description" content="Mesure des amplitudes cervicales à la caméra de la tablette : rotations et inclinaisons de face, flexion et extension de profil, angle cranio-vertébral, test de flexion-rotation et endurance des fléchisseurs profonds. Analyse sur l'appareil, aucune image envoyée.">
+<meta name="theme-color" content="#0c0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0c0f14;--pan:#151a22;--line:#262d38;--ink:#eef1f5;--mut:#8c96a5;--acc:#5fa9c9;--hot:#ff4d6d;--ok:#7cc98a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:10px 16px;min-height:46px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#06121a;font-weight:700}
+.hot{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+input{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px}
+h1,h2{margin:0;line-height:1.1}
+.mut{color:var(--mut)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin-right:auto}header h1 b{color:var(--acc)}
+header a{color:var(--mut);text-decoration:none;font-size:15px}
+#code{width:11em}
+</style>
+<header>
+  <h1>Bilan <b>cervical</b> · caméra</h1>
+  <input id="code" placeholder="Code étude" aria-label="Code étude du patient">
+  <a href="../">← Bilan</a>
+</header>
+
+<style>
+#home{max-width:980px;margin:0 auto;padding:22px 16px 40px}
+#home h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px;margin:18px 0}
+.sc{display:flex;gap:12px;align-items:flex-start;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
+.sc input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.sc b{display:block}.sc span{font-size:14px;color:var(--mut)}
+.sc .v{color:var(--acc);font-weight:700;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{margin-left:auto}
+.note{font-size:14px;color:var(--mut);border-left:3px solid var(--line);padding-left:12px;margin-top:18px;max-width:70ch}
+</style>
+<section id="home">
+  <h2>Mesures cervicales à la caméra</h2>
+  <p class="mut" style="max-width:66ch;margin:0">Tablette fixe, patient bien éclairé, visage dégagé. L'analyse se fait sur cet appareil : aucune image n'est enregistrée ni envoyée.</p>
+  <div class="steps" id="steps"></div>
+  <div class="bar"><button class="pri" id="go">Démarrer les tests cochés</button><button id="res" class="sp">Voir les résultats</button></div>
+  <p class="note">Mesures estimées par vision artificielle avec une seule caméra. Les rotations au-delà d'environ 70° sont difficiles à suivre (visage de profil) : la valeur affichée est alors une valeur minimale. Outil d'aide à l'observation, à confronter à l'examen clinique.</p>
+</section>
+
+<style>
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;min-height:calc(100vh - 60px)}
+#vw{position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#vid{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+#cv{max-width:100%;max-height:calc(100vh - 60px);display:block}
+#big{position:absolute;left:14px;top:12px;background:rgba(12,15,20,.78);border-radius:12px;padding:8px 14px}
+#big b{font-size:44px;line-height:1;display:block}
+#big span{font-size:13px;color:var(--mut)}
+#msg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(12,15,20,.85);padding:8px 14px;border-radius:10px;font-size:15px;max-width:90%;text-align:center}
+#panel{border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--pan)}
+#panel h2{font-size:22px}
+#how{font-size:15px;color:var(--mut);margin:0}
+.mx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mx div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.mx span{font-size:13px;color:var(--mut);display:block}.mx b{font-size:28px}
+.col{display:flex;flex-direction:column;gap:8px}
+.tg{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+.tg input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+#chr{font-size:56px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:820px){#stage{grid-template-columns:minmax(0,1fr)}#panel{border-left:0;border-top:1px solid var(--line)}#cv{max-height:56vh}}
+</style>
+<section id="stage" hidden>
+  <div id="vw"><video id="vid" playsinline muted></video><canvas id="cv" width="1280" height="720"></canvas>
+    <div id="big"><span id="bigL">Angle</span><b id="bigV">–</b></div><div id="msg">Chargement…</div></div>
+  <aside id="panel">
+    <div class="mut small" id="stepN"></div>
+    <h2 id="stepT"></h2>
+    <p id="how"></p>
+    <div class="mx" id="mx"></div>
+    <div id="chrBox" hidden><div id="chr">00,0 s</div></div>
+    <div class="col">
+      <button id="bZero">1 · Position neutre (zéro)</button>
+      <button id="bArm" class="pri">2 · Mesurer</button>
+      <button id="bReset">Recommencer ce test</button>
+    </div>
+    <label class="tg"><input type="checkbox" id="swap"> Inverser gauche / droite</label>
+    <label class="tg"><input type="checkbox" id="mirror" checked> Affichage en miroir</label>
+    <div class="bar"><button id="bFlip">Changer de caméra</button></div>
+    <div class="bar" style="margin-top:auto"><button id="bPrev">← Précédent</button><button id="bNext" class="pri sp">Valider →</button></div>
+  </aside>
+</section>
+
+<style>
+#out{max-width:860px;margin:0 auto;padding:22px 16px 40px}
+#out h2{font-size:32px;margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:12px 0}
+td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;z-index:9;font-size:15px}
+</style>
+<section id="out" hidden>
+  <h2>Résultats</h2>
+  <p class="mut small" id="outInfo"></p>
+  <table id="tbl"></table>
+  <div class="bar"><button id="bBack">← Retour aux tests</button><button id="bCopy">Copier le résumé</button><button class="pri sp" id="bSave">Enregistrer pour le bilan</button></div>
+  <p class="note">Après l'enregistrement, revenez au bilan cervicalgie, étape « Mobilité », puis « Importer les mesures ».</p>
+</section>
+<div id="toast" hidden></div>
+
+<script src="../camera/vision_bundle.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),D=180/Math.PI;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f0=v=>v==null||isNaN(v)?'–':Math.round(v)+'°';
+const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2600)};
+
+/* ---------- tests ---------- */
+const STEPS=[
+ {k:'cva',t:'Posture de la tête (profil)',src:'pose',sides:false,how:'Patient debout ou assis de profil, regard à l\'horizontale, détendu. Appuyez sur « Mesurer » et laissez-le immobile 3 secondes. Pas besoin de zéro.',lab:'Angle cranio-vertébral (approché)'},
+ {k:'fe',t:'Flexion / extension (profil)',src:'pose',sides:['Flexion','Extension'],how:'Patient assis de profil, dos calé. Tête neutre : « Position neutre ». Puis « Mesurer » : menton vers la poitrine, retour, puis regard au plafond. Répétez 2 à 3 fois.',lab:'Angle de la tête'},
+ {k:'inc',t:'Inclinaisons (de face)',src:'face',sides:['Gauche','Droite'],how:'Patient assis face à la tablette, épaules immobiles. « Position neutre », puis « Mesurer » : oreille vers l\'épaule à gauche, retour, puis à droite.',lab:'Inclinaison'},
+ {k:'rot',t:'Rotations (de face)',src:'face',sides:['Gauche','Droite'],how:'Patient assis face à la tablette, épaules immobiles. « Position neutre », puis « Mesurer » : regarder par-dessus l\'épaule gauche, retour, puis droite.',lab:'Rotation'},
+ {k:'frt',t:'Test de flexion-rotation (couché)',src:'face',sides:['Gauche','Droite'],how:'Patient sur le dos, tablette au-dessus du visage. Rachis cervical en flexion maximale maintenue par le praticien : « Position neutre ». Puis « Mesurer » : rotation passive à gauche puis à droite. Positif si < 32° ou écart > 10°.',lab:'Rotation en flexion'},
+ {k:'dnf',t:'Endurance des fléchisseurs profonds',src:null,sides:false,how:'Patient sur le dos, menton rentré, tête décollée de 2–3 cm. « Mesurer » lance le chronomètre ; appuyez de nouveau à la perte de la position.',lab:'Chronomètre'}
+];
+const S={sel:STEPS.map(s=>s.k),i:0,res:{},armed:false,zero:null,buf:[],cur:null,facing:'user',face:null,pose:null,fs:null,chr:null};
+const qs=new URLSearchParams(location.search);if(qs.get('code'))$('code').value=qs.get('code');
+
+function home(){
+ $('home').hidden=false;$('stage').hidden=true;$('out').hidden=true;stopCam();
+ $('steps').innerHTML=STEPS.map(s=>{const r=S.res[s.k];return `<label class="sc"><input type="checkbox" value="${s.k}"${S.sel.includes(s.k)?' checked':''}><div><b>${s.t}</b><span>${s.src==='face'?'Caméra, de face':s.src==='pose'?'Caméra, de profil':'Chronomètre'}</span>${r?`<div class="v">${resTxt(s,r)}</div>`:''}</div></label>`}).join('');
+}
+const resTxt=(s,r)=>s.k==='dnf'?(r.t!=null?r.t.toFixed(1).replace('.',',')+' s':''):s.k==='cva'?f0(r.v):`${s.sides[0]} ${f0(r.a)} · ${s.sides[1]} ${f0(r.b)}`;
+$('steps').onchange=()=>S.sel=[...$('steps').querySelectorAll('input:checked')].map(i=>i.value);
+$('go').onclick=()=>{if(!S.sel.length){toast('Cochez au moins un test.');return}S.i=0;openStep()};
+$('res').onclick=results;
+
+/* ---------- modèles (sur l'appareil) ---------- */
+async function models(src){
+ const V=window.Vision;if(!V)throw new Error('bibliothèque absente');
+ if(!S.fs)S.fs=await V.FilesetResolver.forVisionTasks(new URL('../camera/wasm',location.href).href);
+ const mk=async(Cls,path,extra)=>{for(const d of ['GPU','CPU']){try{return await Cls.createFromOptions(S.fs,Object.assign({baseOptions:{modelAssetPath:path,delegate:d},runningMode:'VIDEO'},extra))}catch(e){if(d==='CPU')throw e}}};
+ if(src==='face'&&!S.face){msg('Chargement du modèle visage…');S.face=await mk(V.FaceLandmarker,new URL('face_landmarker.task',location.href).href,{numFaces:1,outputFacialTransformationMatrixes:true})}
+ if(src==='pose'&&!S.pose){msg('Chargement du modèle squelette…');S.pose=await mk(V.PoseLandmarker,new URL('../camera/pose_landmarker_full.task',location.href).href,{numPoses:1})}
+}
+let stream=null;
+async function startCam(){
+ if(stream)return;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.facing,width:{ideal:1280},height:{ideal:720}},audio:false})}catch(e){msg('Caméra refusée ou indisponible.');throw e}
+ const v=$('vid');v.srcObject=stream;await v.play();
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+$('bFlip').onclick=async()=>{S.facing=S.facing==='user'?'environment':'user';$('mirror').checked=S.facing==='user';stopCam();try{await startCam()}catch(e){}};
+const msg=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+
+/* ---------- étape ---------- */
+async function openStep(){
+ const s=STEPS.find(x=>x.k===S.sel[S.i]);S.cur=s;S.armed=false;S.zero=null;S.buf=[];S.tmp={a:null,b:null,v:[]};
+ $('home').hidden=true;$('out').hidden=true;$('stage').hidden=false;
+ $('stepN').textContent=`Test ${S.i+1} sur ${S.sel.length}`;$('stepT').textContent=s.t;$('how').textContent=s.how;$('bigL').textContent=s.lab;$('bigV').textContent='–';
+ $('bZero').hidden=!s.sides;$('chrBox').hidden=s.k!=='dnf';$('bArm').textContent=s.k==='dnf'?'Démarrer le chronomètre':s.sides?'2 · Mesurer':'Mesurer (3 s)';
+ $('bNext').textContent=S.i<S.sel.length-1?'Valider →':'Valider et voir les résultats';
+ drawMx();
+ if(!s.src){stopCam();msg('');clearCanvas();return}
+ try{await startCam();await models(s.src);msg(s.sides?'Placez le patient, puis « Position neutre ».':'Placez le patient de profil, puis « Mesurer ».')}catch(e){msg('Impossible de lancer l\'analyse : '+(e.message||e))}
+}
+function drawMx(){
+ const s=S.cur,r=S.tmp;
+ if(s.k==='dnf'){$('mx').innerHTML='';return}
+ $('mx').innerHTML=s.sides?`<div><span>${s.sides[0]} max</span><b>${f0(r.a)}</b></div><div><span>${s.sides[1]} max</span><b>${f0(r.b)}</b></div>`:`<div style="grid-column:1/-1"><span>Valeur retenue</span><b>${f0(r.vf)}</b></div>`;
+}
+$('bZero').onclick=()=>{if(S.raw==null){toast('Patient non détecté.');return}S.zero=S.raw;S.tmp.a=null;S.tmp.b=null;drawMx();msg('Zéro enregistré. Appuyez sur « Mesurer ».')};
+$('bArm').onclick=()=>{
+ const s=S.cur;
+ if(s.k==='dnf'){if(S.chr){const t=(performance.now()-S.chr)/1000;S.chr=null;clearInterval(S.chrI);S.tmp.t=t;$('bArm').textContent='Relancer le chronomètre';toast('Temps : '+t.toFixed(1).replace('.',',')+' s')}else{S.chr=performance.now();S.chrI=setInterval(()=>$('chr').textContent=((performance.now()-S.chr)/1000).toFixed(1).replace('.',',')+' s',100);$('bArm').textContent='Arrêter'}return}
+ if(s.sides&&S.zero==null){toast('Faites d\'abord la position neutre.');return}
+ S.armed=!S.armed;$('bArm').textContent=S.armed?'■ Arrêter la mesure':(s.sides?'2 · Mesurer':'Mesurer (3 s)');$('bArm').className=S.armed?'hot':'pri';
+ if(!s.sides&&S.armed){S.tmp.v=[];S.t0=performance.now()}
+ msg(S.armed?'Mesure en cours…':'');
+};
+$('bReset').onclick=()=>{S.tmp={a:null,b:null,v:[]};S.zero=null;S.armed=false;$('bArm').className='pri';if(S.cur.k==='dnf'){$('chr').textContent='00,0 s';S.chr=null;clearInterval(S.chrI)}openStep()};
+$('bPrev').onclick=()=>{if(S.i>0){S.i--;openStep()}else home()};
+$('bNext').onclick=()=>{
+ const s=S.cur,r=S.tmp;
+ if(s.k==='dnf'&&r.t!=null)S.res.dnf={t:r.t};
+ else if(s.k==='cva'&&r.vf!=null)S.res.cva={v:r.vf};
+ else if(s.sides&&(r.a!=null||r.b!=null))S.res[s.k]={a:r.a,b:r.b};
+ S.armed=false;if(S.chr){clearInterval(S.chrI);S.chr=null}
+ if(S.i<S.sel.length-1){S.i++;openStep()}else results();
+};
+
+/* ---------- calculs ---------- */
+const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]};
+function faceAngles(fr){
+ const L=fr.faceLandmarks&&fr.faceLandmarks[0];if(!L)return null;
+ const eR=L[33],eL=L[263],nose=L[1];// 33 = œil droit du patient, 263 = œil gauche
+ const roll=Math.atan2(eL.y-eR.y,eL.x-eR.x)*D;
+ let yaw=null;const M=fr.facialTransformationMatrixes&&fr.facialTransformationMatrixes[0];
+ if(M&&M.data){const m=M.data,fx=m[8],fy=m[9],fz=m[10],n=Math.hypot(fx,fy,fz)||1;yaw=Math.asin(Math.min(1,Math.abs(fx)/n))*D}
+ const mid=(eR.x+eL.x)/2,w=Math.abs(eL.x-eR.x)||1,side=(nose.x-mid)/w;// > 0 : nez vers la droite de l'image = gauche du patient
+ return{roll,yaw,side,L};
+}
+function poseAngles(pr){
+ const P=pr.landmarks&&pr.landmarks[0];if(!P)return null;
+ const vis=i=>P[i].visibility??1,useL=vis(7)>=vis(8);
+ const ear=P[useL?7:8],eye=P[useL?3:6],sh=P[useL?11:12];
+ const head=Math.atan2(eye.y-ear.y,Math.abs(eye.x-ear.x))*D;// + = tête vers le bas
+ const cva=Math.atan2(sh.y-ear.y,Math.abs(ear.x-sh.x))*D;
+ return{head,cva,P,pts:[ear,eye,sh]};
+}
+function update(val){
+ const s=S.cur,r=S.tmp,sw=$('swap').checked?-1:1;
+ if(s.k==='cva'){S.raw=val.cva;show(val.cva);if(S.armed){r.v.push(val.cva);if(performance.now()-S.t0>3000){r.vf=med(r.v);S.armed=false;$('bArm').className='pri';$('bArm').textContent='Mesurer (3 s)';msg('Mesure retenue : '+f0(r.vf));drawMx()}}return}
+ let x;
+ if(s.k==='fe'){S.raw=val.head;if(S.zero==null){show(null);return}x=val.head-S.zero}
+ else if(s.k==='inc'){S.raw=val.roll;if(S.zero==null){show(null);return}x=(val.roll-S.zero)*sw}
+ else{if(val.yaw==null)return;const sg=val.yaw*(val.side>=0?1:-1);S.raw=sg;if(S.zero==null){show(null);return}x=(sg-S.zero)*sw}
+ S.buf.push(x);if(S.buf.length>5)S.buf.shift();const m=med(S.buf);show(m);
+ if(S.armed){if(m>0&&(r.a==null||m>r.a))r.a=m;if(m<0&&(r.b==null||-m>r.b))r.b=-m;drawMx()}
+}
+function show(v){$('bigV').textContent=v==null?'–':Math.round(Math.abs(v))+'°'+(S.cur.sides&&Math.abs(v)>=2?' '+(v>0?S.cur.sides[0]:S.cur.sides[1]).toLowerCase():'')}
+
+/* ---------- boucle ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let last=-1;
+function clearCanvas(){cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height)}
+function loop(){
+ requestAnimationFrame(loop);
+ const v=$('vid'),s=S.cur;if($('stage').hidden||!s||!s.src||!stream||v.readyState<2)return;
+ if(v.currentTime===last)return;last=v.currentTime;
+ if(cv.width!==v.videoWidth&&v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight}
+ const mir=$('mirror').checked;cx.save();if(mir){cx.translate(cv.width,0);cx.scale(-1,1)}cx.drawImage(v,0,0,cv.width,cv.height);
+ const ts=performance.now();let ok=false;
+ try{
+  if(s.src==='face'&&S.face){const fr=S.face.detectForVideo(v,ts),a=faceAngles(fr);if(a){ok=true;dot(a.L[33]);dot(a.L[263]);dot(a.L[1],'#ff4d6d');line(a.L[33],a.L[263]);update(a)}}
+  if(s.src==='pose'&&S.pose){const pr=S.pose.detectForVideo(v,ts),a=poseAngles(pr);if(a){ok=true;const[e,y,h]=a.pts;line(e,y);line(e,h);[e,y,h].forEach(p=>dot(p));update(a)}}
+ }catch(e){}
+ cx.restore();
+ if(!ok&&!S.armed)msg('Patient non détecté : vérifiez le cadrage et la lumière.');else if(ok&&$('msg').textContent.startsWith('Patient non'))msg('');
+}
+function dot(p,c){cx.fillStyle=c||'#5fa9c9';cx.beginPath();cx.arc(p.x*cv.width,p.y*cv.height,Math.max(4,cv.width/220),0,7);cx.fill()}
+function line(a,b){cx.strokeStyle='#5fa9c9';cx.lineWidth=Math.max(3,cv.width/400);cx.beginPath();cx.moveTo(a.x*cv.width,a.y*cv.height);cx.lineTo(b.x*cv.width,b.y*cv.height);cx.stroke()}
+requestAnimationFrame(loop);
+
+/* ---------- résultats & enregistrement ---------- */
+function vals(){
+ const r=S.res,o=[],p=(k,l,v,u)=>{if(v!=null&&isFinite(v))o.push({k,l,v:Math.round(v*10)/10,u})};
+ if(r.cva)p('cva','Angle cranio-vertébral (approché)',r.cva.v,'°');
+ if(r.fe){p('flex','Flexion cervicale',r.fe.a,'°');p('ext','Extension cervicale',r.fe.b,'°')}
+ if(r.inc){p('inclG','Inclinaison gauche',r.inc.a,'°');p('inclD','Inclinaison droite',r.inc.b,'°')}
+ if(r.rot){p('rotG','Rotation gauche',r.rot.a,'°');p('rotD','Rotation droite',r.rot.b,'°')}
+ if(r.frt){p('frtG','Flexion-rotation gauche',r.frt.a,'°');p('frtD','Flexion-rotation droite',r.frt.b,'°')}
+ if(r.dnf)p('dnf','Endurance des fléchisseurs profonds',r.dnf.t,'s');
+ return o;
+}
+function results(){
+ stopCam();$('home').hidden=true;$('stage').hidden=true;$('out').hidden=false;
+ const v=vals(),fr=S.res.frt;
+ $('outInfo').textContent=($('code').value?'Code étude '+$('code').value+' · ':'')+new Date().toLocaleDateString('fr-FR');
+ $('tbl').innerHTML=v.length?v.map(x=>`<tr><td>${esc(x.l)}</td><td class="n">${String(x.v).replace('.',',')} ${esc(x.u)}</td></tr>`).join('')+(fr&&fr.a!=null&&fr.b!=null?`<tr><td>Test de flexion-rotation</td><td class="n">${Math.min(fr.a,fr.b)<32||Math.abs(fr.a-fr.b)>10?'positif':'négatif'}</td></tr>`:''):'<tr><td class="mut">Aucune mesure validée.</td></tr>';
+}
+$('bBack').onclick=home;
+$('bCopy').onclick=()=>{const t='Bilan cervical (caméra)\n'+vals().map(x=>`${x.l} : ${String(x.v).replace('.',',')} ${x.u}`).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Résumé copié.')).catch(()=>toast('Copie impossible.'))};
+function db(){return new Promise((res,rej)=>{const r=indexedDB.open('bilanCervical',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('bilans'))r.result.createObjectStore('bilans',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+$('bSave').onclick=async()=>{
+ const v=vals();if(!v.length){toast('Aucune mesure à enregistrer.');return}
+ const code=$('code').value.trim();if(!code){toast('Indiquez le code étude du patient.');$('code').focus();return}
+ try{const d=await db();await new Promise((ok,ko)=>{const t=d.transaction('bilans','readwrite');t.objectStore('bilans').put({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code,date:new Date().toISOString(),mode:'cerv',modeName:'Bilan cervical caméra',vals:v});t.oncomplete=ok;t.onerror=()=>ko(t.error)});d.close();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  $('bSave').textContent='Enregistré ✓';$('bSave').disabled=true;toast('Enregistré : importez-le depuis le bilan.')}catch(e){toast('Enregistrement impossible sur cet appareil.')}
+};
+home();
+}
+</script>
+</body>
+</html>
