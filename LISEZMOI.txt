@@ -1,0 +1,37 @@
+BILAN KINÉ À COCHER — site autonome (Centre Vertika)
+
+Contenu du dossier : index.html, jspdf.umd.min.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png,
+le sous-dossier camera/ (outil de bilan postural par caméra de Mathis Le Ny, avec ses modèles de suivi)
+et le sous-dossier cervical/ (mesures cervicales à la caméra).
+Mettez TOUT ensemble en ligne, en gardant les sous-dossiers camera/ et cervical/ tels quels (environ 65 Mo).
+
+1. METTRE EN LIGNE (une des solutions)
+ - Sur l'hébergement du site du centre : déposez le dossier dans un sous-dossier, par ex. centre-vertika.com/bilan/ (gestionnaire de fichiers ou FTP de votre hébergeur).
+ - Ou gratuitement : Netlify Drop (app.netlify.com/drop) → glissez le dossier → vous obtenez une adresse https.
+ L'adresse doit être en https pour l'installation et l'usage hors connexion.
+
+2. INSTALLER SUR LA TABLETTE / LE TÉLÉPHONE
+ - iPhone / iPad (Safari) : Partager → « Sur l'écran d'accueil ».
+ - Android (Chrome) : menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil ».
+ - Ordinateur (Chrome / Edge) : icône d'installation dans la barre d'adresse.
+
+3. PREMIÈRE UTILISATION
+ Chaque praticien crée son profil (bouton « Praticiens ») : initiales, nom, n° ADELI/RPPS, logo.
+ Les codes d'étude sont préfixés par les initiales (VTK-AA-0001…), donc jamais en double entre praticiens.
+
+4. LES DONNÉES
+ Le serveur ne reçoit aucune donnée : tout reste dans le navigateur de l'appareil utilisé.
+ - Chaque appareil a sa propre base. Pour regrouper : « Sauvegarde complète » sur un appareil, « Restaurer » sur l'autre.
+ - Exportez la sauvegarde régulièrement (le navigateur peut effacer ses données, par ex. si on vide le cache).
+ - Protégez chaque appareil par un code de verrouillage.
+
+5. MESURES À LA CAMÉRA
+ Dans l'étape « Mobilité » (lombalgie, cervicalgie) ou « Examen » (scoliose) : « Ouvrir l'outil caméra ».
+ Lombalgie / scoliose : bilan dos de Mathis, puis « Enregistrer dans le dossier ».
+ Cervicalgie : outil cervical (posture, flexion/extension, inclinaisons, rotations, flexion-rotation,
+ endurance des fléchisseurs profonds), puis « Enregistrer pour le bilan » (le code étude est prérempli).
+ Revenez au bilan : « Importer les mesures » → choisissez le bilan caméra → les valeurs remplissent les champs.
+ Les deux outils doivent être sur la même adresse et le même appareil (ils partagent le stockage du navigateur).
+ La vidéo est analysée sur la tablette : aucune image n'est envoyée sur internet.
+
+Mise à jour du site : remplacez index.html (et changez « bilan-kine-v1 » en « v2 » dans sw.js pour forcer le rafraîchissement).
