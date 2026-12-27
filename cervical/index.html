@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bilan cervical caméra</title>
 <meta name="description" content="Mesure des amplitudes cervicales à la caméra de la tablette : rotations et inclinaisons de face, flexion et extension de profil, angle cranio-vertébral, test de flexion-rotation et endurance des fléchisseurs profonds. Analyse sur l'appareil, aucune image envoyée.">
-<meta name="theme-color" content="#0c0f14">
+<meta name="theme-color" content="#1f4654">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="../icon-192.png">
 <style>
-:root{color-scheme:dark;--bg:#0c0f14;--pan:#151a22;--line:#262d38;--ink:#eef1f5;--mut:#8c96a5;--acc:#5fa9c9;--hot:#ff4d6d;--ok:#7cc98a}
+@font-face{font-family:"Albert Sans";src:url(../albert-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0f1d23;--pan:#172a32;--line:#2c434d;--ink:#e6eff2;--mut:#a3b8c1;--acc:#8cc0d2;--hot:#cf5a47;--ok:#7cc98a}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Albert Sans",system-ui,sans-serif;overflow-x:clip}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:10px 16px;min-height:46px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--pan);border-radius:6px;padding:10px 16px;min-height:46px;font-weight:500}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pri{background:var(--acc);border-color:var(--acc);color:#06121a;font-weight:700}
 .hot{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
 input{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px}
-h1,h2{margin:0;line-height:1.1}
+h1,h2{margin:0;line-height:1.12;font-weight:600;letter-spacing:-.012em}#home h2,#out h2{font-weight:500;letter-spacing:-.02em}
 .mut{color:var(--mut)}.small{font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -26,27 +27,27 @@ h1,h2{margin:0;line-height:1.1}
 <body>
 
 <style>
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
-header h1{font-size:19px;margin-right:auto}header h1 b{color:var(--acc)}
-header a{color:var(--mut);text-decoration:none;font-size:15px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px clamp(16px,3vw,32px);background:#1f4654}
+header h1{font-size:19px;margin-right:auto}header h1 small{display:block;font-size:13.5px;font-weight:400;letter-spacing:0;color:#b9d2db}
+header a{color:#fff;text-decoration:none;font-size:15px}
 #code{width:11em}
 </style>
 <header>
-  <h1>Bilan <b>cervical</b> · caméra</h1>
+  <h1>Bilan cervical<small>Mesures à la caméra</small></h1>
   <input id="code" placeholder="Code étude" aria-label="Code étude du patient">
-  <a href="../">← Bilan</a>
+  <a href="../">Retour au bilan</a>
 </header>
 
 <style>
 #home{max-width:980px;margin:0 auto;padding:22px 16px 40px}
 #home h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
 .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px;margin:18px 0}
-.sc{display:flex;gap:12px;align-items:flex-start;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
+.sc{display:flex;gap:12px;align-items:flex-start;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:16px;cursor:pointer}
 .sc input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--acc);flex:none}
 .sc b{display:block}.sc span{font-size:14px;color:var(--mut)}
 .sc .v{color:var(--acc);font-weight:700;font-size:14px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{margin-left:auto}
-.note{font-size:14px;color:var(--mut);border-left:3px solid var(--line);padding-left:12px;margin-top:18px;max-width:70ch}
+.note{font-size:14px;color:var(--mut);margin-top:22px;max-width:70ch}
 </style>
 <section id="home">
   <h2>Mesures cervicales à la caméra</h2>
@@ -61,10 +62,10 @@ header a{color:var(--mut);text-decoration:none;font-size:15px}
 #vw{position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #vid{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 #cv{max-width:100%;max-height:calc(100vh - 60px);display:block}
-#big{position:absolute;left:14px;top:12px;background:rgba(12,15,20,.78);border-radius:12px;padding:8px 14px}
+#big{position:absolute;left:14px;top:12px;background:rgba(15,29,35,.78);border-radius:12px;padding:8px 14px}
 #big b{font-size:44px;line-height:1;display:block}
 #big span{font-size:13px;color:var(--mut)}
-#msg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(12,15,20,.85);padding:8px 14px;border-radius:10px;font-size:15px;max-width:90%;text-align:center}
+#msg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(15,29,35,.85);padding:8px 14px;border-radius:10px;font-size:15px;max-width:90%;text-align:center}
 #panel{border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--pan)}
 #panel h2{font-size:22px}
 #how{font-size:15px;color:var(--mut);margin:0}
@@ -239,14 +240,14 @@ function loop(){
  const mir=$('mirror').checked;cx.save();if(mir){cx.translate(cv.width,0);cx.scale(-1,1)}cx.drawImage(v,0,0,cv.width,cv.height);
  const ts=performance.now();let ok=false;
  try{
-  if(s.src==='face'&&S.face){const fr=S.face.detectForVideo(v,ts),a=faceAngles(fr);if(a){ok=true;dot(a.L[33]);dot(a.L[263]);dot(a.L[1],'#ff4d6d');line(a.L[33],a.L[263]);update(a)}}
+  if(s.src==='face'&&S.face){const fr=S.face.detectForVideo(v,ts),a=faceAngles(fr);if(a){ok=true;dot(a.L[33]);dot(a.L[263]);dot(a.L[1],'#ff8a73');line(a.L[33],a.L[263]);update(a)}}
   if(s.src==='pose'&&S.pose){const pr=S.pose.detectForVideo(v,ts),a=poseAngles(pr);if(a){ok=true;const[e,y,h]=a.pts;line(e,y);line(e,h);[e,y,h].forEach(p=>dot(p));update(a)}}
  }catch(e){}
  cx.restore();
  if(!ok&&!S.armed)msg('Patient non détecté : vérifiez le cadrage et la lumière.');else if(ok&&$('msg').textContent.startsWith('Patient non'))msg('');
 }
-function dot(p,c){cx.fillStyle=c||'#5fa9c9';cx.beginPath();cx.arc(p.x*cv.width,p.y*cv.height,Math.max(4,cv.width/220),0,7);cx.fill()}
-function line(a,b){cx.strokeStyle='#5fa9c9';cx.lineWidth=Math.max(3,cv.width/400);cx.beginPath();cx.moveTo(a.x*cv.width,a.y*cv.height);cx.lineTo(b.x*cv.width,b.y*cv.height);cx.stroke()}
+function dot(p,c){cx.fillStyle=c||'#8cc0d2';cx.beginPath();cx.arc(p.x*cv.width,p.y*cv.height,Math.max(4,cv.width/220),0,7);cx.fill()}
+function line(a,b){cx.strokeStyle='#8cc0d2';cx.lineWidth=Math.max(3,cv.width/400);cx.beginPath();cx.moveTo(a.x*cv.width,a.y*cv.height);cx.lineTo(b.x*cv.width,b.y*cv.height);cx.stroke()}
 requestAnimationFrame(loop);
 
 /* ---------- résultats & enregistrement ---------- */
